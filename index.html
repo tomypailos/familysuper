@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="description" content="Organizá las compras del supermercado y repartí los gastos con tu familia de forma equitativa." />
+  <meta name="theme-color" content="#2d6a4f" />
+  <title>FamilyCart — Compras Familiares</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body>
+
+  <!-- ===== SPLASH / SELECTOR DE USUARIO ===== -->
+  <div id="pantalla-bienvenida" class="pantalla-bienvenida">
+    <div class="splash-contenido">
+      <div class="splash-logo">🛒</div>
+      <h1 class="splash-titulo">FamilyCart</h1>
+      <p class="splash-subtitulo">Compras familiares sin drama</p>
+      <div id="lista-usuarios-splash" class="lista-usuarios-splash"></div>
+      <button class="btn-splash-nuevo" onclick="abrirModalNuevoUsuarioInicial()">
+        ➕ Agregar integrante
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== APP PRINCIPAL ===== -->
+  <div id="app" class="app oculto">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-contenido">
+        <span class="header-logo">🛒</span>
+        <span class="header-titulo">FamilyCart</span>
+        <button class="header-usuario" onclick="cerrarSesion()" title="Cambiar usuario">
+          <span id="header-nombre-usuario">Usuario</span>
+          <span class="header-avatar" id="header-avatar-usuario">😊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs navegación -->
+    <nav class="tabs-nav">
+      <button class="tab-btn activo" data-tab="inicio" onclick="cambiarTab('inicio')">
+        🏠<span>Inicio</span>
+      </button>
+      <button class="tab-btn" data-tab="compras" onclick="cambiarTab('compras')">
+        🛍️<span>Compras</span>
+      </button>
+      <button class="tab-btn" data-tab="tickets" onclick="cambiarTab('tickets')">
+        🧾<span>Tickets</span>
+      </button>
+      <button class="tab-btn" data-tab="balance" onclick="cambiarTab('balance')">
+        ⚖️<span>Balance</span>
+      </button>
+      <button class="tab-btn" data-tab="lista" onclick="cambiarTab('lista')">
+        📋<span>Lista</span>
+      </button>
+      <button class="tab-btn" data-tab="config" onclick="cambiarTab('config')">
+        ⚙️<span>Config</span>
+      </button>
+    </nav>
+
+    <!-- ===== CONTENIDO PRINCIPAL ===== -->
+    <main class="main-contenido">
+
+      <!-- ============ TAB: INICIO / DASHBOARD ============ -->
+      <section id="tab-inicio" class="tab-seccion activo">
+        <div class="seccion-header">
+          <h2>Resumen del mes</h2>
+          <div class="mes-selector">
+            <button onclick="cambiarMes(-1)" class="btn-mes">‹</button>
+            <span id="mes-actual-label">Noviembre 2024</span>
+            <button onclick="cambiarMes(1)" class="btn-mes">›</button>
+          </div>
+        </div>
+
+        <!-- Tarjetas resumen -->
+        <div class="cards-resumen">
+          <div class="card-stat card-verde">
+            <span class="card-stat-icono">💰</span>
+            <div class="card-stat-info">
+              <span class="card-stat-valor" id="stat-total">$0</span>
+              <span class="card-stat-label">Gasto total</span>
+            </div>
+          </div>
+          <div class="card-stat card-azul">
+            <span class="card-stat-icono">🛒</span>
+            <div class="card-stat-info">
+              <span class="card-stat-valor" id="stat-compras">0</span>
+              <span class="card-stat-label">Compras</span>
+            </div>
+          </div>
+          <div class="card-stat card-naranja">
+            <span class="card-stat-icono">👤</span>
+            <div class="card-stat-info">
+              <span class="card-stat-valor" id="stat-mayor-pagador">—</span>
+              <span class="card-stat-label">Mayor pagador</span>
+            </div>
+          </div>
+          <div class="card-stat card-violeta">
+            <span class="card-stat-icono">📦</span>
+            <div class="card-stat-info">
+              <span class="card-stat-valor" id="stat-top-categoria">—</span>
+              <span class="card-stat-label">Top categoría</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gráfico por categoría -->
+        <div class="seccion-card">
+          <h3>Gasto por categoría</h3>
+          <canvas id="grafico-categorias" width="300" height="200"></canvas>
+          <div id="leyenda-categorias" class="leyenda-grafico"></div>
+        </div>
+
+        <!-- Gráfico por persona -->
+        <div class="seccion-card">
+          <h3>Gasto por persona</h3>
+          <canvas id="grafico-personas" width="300" height="180"></canvas>
+          <div id="leyenda-personas" class="leyenda-grafico"></div>
+        </div>
+
+        <!-- Botones de acción rápida -->
+        <div class="acciones-rapidas">
+          <button class="btn-accion-rapida" onclick="cambiarTab('compras'); setTimeout(abrirModalCompra, 100)">
+            ➕ Nueva compra
+          </button>
+          <button class="btn-accion-rapida btn-secundario" onclick="exportarCSV()">
+            📥 Exportar CSV
+          </button>
+          <button class="btn-accion-rapida btn-peligro" onclick="confirmarResetMes()">
+            🔄 Resetear mes
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ TAB: COMPRAS ============ -->
+      <section id="tab-compras" class="tab-seccion">
+        <div class="seccion-header">
+          <h2>Compras</h2>
+          <button class="btn-primario" onclick="abrirModalCompra()">➕ Agregar</button>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filtros-compras">
+          <input type="text" id="filtro-busqueda" placeholder="🔍 Buscar producto..." oninput="filtrarCompras()" />
+          <select id="filtro-categoria" onchange="filtrarCompras()">
+            <option value="">Todas las categorías</option>
+          </select>
+          <select id="filtro-persona" onchange="filtrarCompras()">
+            <option value="">Todas las personas</option>
+          </select>
+        </div>
+
+        <!-- Lista de compras -->
+        <div id="lista-compras" class="lista-compras">
+          <div class="estado-vacio">
+            <span class="estado-vacio-icono">🛒</span>
+            <p>No hay compras registradas.<br>¡Agregá la primera!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB: TICKETS ============ -->
+      <section id="tab-tickets" class="tab-seccion">
+        <div class="seccion-header">
+          <h2>Tickets</h2>
+          <button class="btn-primario" onclick="abrirModalTicket()">📸 Subir ticket</button>
+        </div>
+        <div id="lista-tickets" class="lista-tickets">
+          <div class="estado-vacio">
+            <span class="estado-vacio-icono">🧾</span>
+            <p>No hay tickets cargados.<br>Subí una foto de tu comprobante.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB: BALANCE ============ -->
+      <section id="tab-balance" class="tab-seccion">
+        <div class="seccion-header">
+          <h2>Balance</h2>
+          <div class="toggle-modo-reparto">
+            <label class="toggle-label">
+              <input type="radio" name="modo-reparto" value="igualitario" checked onchange="recalcularBalance()" />
+              <span>Igualitario</span>
+            </label>
+            <label class="toggle-label">
+              <input type="radio" name="modo-reparto" value="proporcional" onchange="recalcularBalance()" />
+              <span>Por ingresos</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="resumen-balance" class="resumen-balance">
+          <div class="estado-vacio">
+            <span class="estado-vacio-icono">⚖️</span>
+            <p>No hay compras para calcular.</p>
+          </div>
+        </div>
+
+        <div id="deudas-balance" class="deudas-balance"></div>
+
+        <div id="tabla-balance" class="tabla-balance-contenedor"></div>
+      </section>
+
+      <!-- ============ TAB: LISTA ============ -->
+      <section id="tab-lista" class="tab-seccion">
+        <div class="seccion-header">
+          <h2>Lista de compras</h2>
+          <button class="btn-primario" onclick="abrirModalItemLista()">➕ Agregar</button>
+        </div>
+
+        <div class="lista-barra-acciones">
+          <button class="btn-secundario btn-sm" onclick="limpiarComprados()">🗑️ Quitar comprados</button>
+          <span id="estimacion-lista" class="estimacion-gasto">Est: $0</span>
+        </div>
+
+        <div id="lista-pendientes" class="lista-pendientes"></div>
+
+        <div id="lista-comprados-container" class="lista-comprados-container">
+          <h4 class="lista-comprados-titulo">✅ Comprados</h4>
+          <div id="lista-comprados"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB: CONFIGURACIÓN ============ -->
+      <section id="tab-config" class="tab-seccion">
+        <div class="seccion-header">
+          <h2>Configuración</h2>
+        </div>
+
+        <!-- Integrantes -->
+        <div class="seccion-card">
+          <div class="seccion-card-header">
+            <h3>👨‍👩‍👧‍👦 Integrantes</h3>
+            <button class="btn-primario btn-sm" onclick="abrirModalIntegrante()">➕ Nuevo</button>
+          </div>
+          <div id="lista-integrantes-config"></div>
+        </div>
+
+        <!-- Categorías -->
+        <div class="seccion-card">
+          <div class="seccion-card-header">
+            <h3>🏷️ Categorías</h3>
+            <button class="btn-primario btn-sm" onclick="abrirModalCategoria()">➕ Nueva</button>
+          </div>
+          <div id="lista-categorias-config" class="chips-categorias"></div>
+        </div>
+
+        <!-- Supermercados -->
+        <div class="seccion-card">
+          <div class="seccion-card-header">
+            <h3>🏪 Supermercados</h3>
+            <button class="btn-primario btn-sm" onclick="abrirModalSupermercado()">➕ Nuevo</button>
+          </div>
+          <div id="lista-supermercados-config" class="chips-categorias"></div>
+        </div>
+
+        <!-- Modo oscuro -->
+        <div class="seccion-card">
+          <div class="seccion-card-header">
+            <h3>🌙 Apariencia</h3>
+          </div>
+          <label class="toggle-switch-label">
+            <span>Modo oscuro</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="toggle-modo-oscuro" onchange="toggleModoOscuro()" />
+              <span class="toggle-switch-slider"></span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Datos -->
+        <div class="seccion-card">
+          <div class="seccion-card-header">
+            <h3>💾 Datos</h3>
+          </div>
+          <div class="acciones-datos">
+            <button class="btn-secundario" onclick="exportarDatos()">📤 Exportar datos</button>
+            <button class="btn-secundario" onclick="importarDatos()">📥 Importar datos</button>
+            <input type="file" id="input-importar" accept=".json" onchange="procesarImportacion(event)" class="oculto" />
+          </div>
+          <p class="aviso-datos">⚠️ Los datos se guardan solo en este navegador/dispositivo.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===== MODALES ===== -->
+
+  <!-- Modal genérico (overlay) -->
+  <div id="modal-overlay" class="modal-overlay oculto" onclick="cerrarModalSiOverlay(event)">
+    <div class="modal-contenedor">
+      <div class="modal-header">
+        <h3 id="modal-titulo">Modal</h3>
+        <button class="modal-cerrar" onclick="cerrarModal()">✕</button>
+      </div>
+      <div id="modal-cuerpo" class="modal-cuerpo"></div>
+    </div>
+  </div>
+
+  <!-- Modal imagen ticket (fullscreen) -->
+  <div id="modal-imagen" class="modal-imagen oculto" onclick="cerrarModalImagen()">
+    <button class="modal-imagen-cerrar" onclick="cerrarModalImagen()">✕</button>
+    <img id="modal-imagen-src" src="" alt="Ticket" />
+  </div>
+
+  <!-- Toast notificaciones -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
